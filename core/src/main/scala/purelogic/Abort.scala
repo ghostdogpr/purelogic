@@ -12,6 +12,7 @@ import scala.util.control.NonFatal
   * @tparam E
   *   the type of error
   */
+@caps.assumeSafe
 trait Abort[-E] extends scala.caps.Control {
 
   /**
@@ -44,6 +45,7 @@ trait Abort[-E] extends scala.caps.Control {
     either.fold(fail, identity)
 }
 
+@caps.assumeSafe
 object Abort {
 
   /**

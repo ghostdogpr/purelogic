@@ -3,6 +3,7 @@ package purelogic
 /**
   * Extension methods for using `Abort` with standard library types.
   */
+@caps.assumeSafe
 object syntax {
   extension [A](opt: Option[A]) {
 

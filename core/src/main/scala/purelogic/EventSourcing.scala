@@ -13,6 +13,7 @@ import EventSourcing.Transition
   * @tparam Err
   *   the type of errors that transitions can raise
   */
+@caps.assumeSafe
 trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
   protected given state: State[S]
   protected given writer: Writer[Ev]
@@ -47,6 +48,7 @@ trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
   private[purelogic] def rollback[W, S1](w: Writer[W], s: State[S1]): Rollback = Rollback.eventSourced(writer, state, w, s)
 }
 
+@caps.assumeSafe
 object EventSourcing {
 
   /**

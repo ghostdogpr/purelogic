@@ -16,6 +16,7 @@ import scala.util.NotGiven
 @scala.annotation.implicitNotFound(
   "recover needs the Writer and State in scope to save and restore them. Each must be unambiguous, and a StateWriter alone cannot be saved, so require a State instead"
 )
+@caps.assumeSafe
 sealed trait Rollback extends scala.caps.ExclusiveCapability {
 
   /**
@@ -26,6 +27,7 @@ sealed trait Rollback extends scala.caps.ExclusiveCapability {
   private[purelogic] def checkpoint: Boolean => Unit
 }
 
+@caps.assumeSafe
 object Rollback extends RollbackLowPriority {
 
   private[purelogic] opaque type StateInScope[S] <: State[S] = State[S]
@@ -114,6 +116,7 @@ object Rollback extends RollbackLowPriority {
   }
 }
 
+@caps.assumeSafe
 private[purelogic] trait RollbackLowPriority {
 
   /**

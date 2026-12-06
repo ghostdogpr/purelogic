@@ -8,6 +8,7 @@ package purelogic
   * @tparam R
   *   the type of the value to read
   */
+@caps.assumeSafe
 trait Reader[+R] extends scala.caps.SharedCapability {
 
   /**
@@ -31,6 +32,7 @@ trait Reader[+R] extends scala.caps.SharedCapability {
   def focus[A, B, R1 >: R](f: R1 => A)(body: Reader[A] ?=> B): B = Reader(f(read))(body)
 }
 
+@caps.assumeSafe
 object Reader {
 
   /**

@@ -3,6 +3,7 @@ package purelogic
 /**
   * Convenience functions for running programs that use all 4 capabilities.
   */
+@caps.assumeSafe
 object Logic {
 
   /**

@@ -11,6 +11,7 @@ import scala.collection.mutable.ArrayBuffer
   * @tparam W
   *   the type of values to accumulate
   */
+@caps.assumeSafe
 trait Writer[-W] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -59,6 +60,7 @@ trait Writer[-W] extends scala.caps.ExclusiveCapability {
   }
 }
 
+@caps.assumeSafe
 object Writer {
 
   /**
