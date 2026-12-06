@@ -4,6 +4,9 @@ import scala.util.boundary
 import scala.util.boundary.break
 import scala.util.control.NonFatal
 
+// Safe mode rejects `boundary` and `NonFatal`, which this file uses, so `Abort` and its companion are marked with
+// `@caps.assumeSafe`.
+
 /**
   * Short-circuits a computation with an error of type `E`.
   *

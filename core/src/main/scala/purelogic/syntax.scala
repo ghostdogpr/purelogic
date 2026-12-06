@@ -1,9 +1,11 @@
 package purelogic
 
+// Compiled in safe mode so that safe code can call these definitions.
+import language.experimental.safe
+
 /**
   * Extension methods for using `Abort` with standard library types.
   */
-@caps.assumeSafe
 object syntax {
   extension [A](opt: Option[A]) {
 

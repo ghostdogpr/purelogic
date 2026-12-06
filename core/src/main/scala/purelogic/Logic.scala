@@ -1,9 +1,11 @@
 package purelogic
 
+// Compiled in safe mode so that safe code can call these definitions.
+import language.experimental.safe
+
 /**
   * Convenience functions for running programs that use all 4 capabilities.
   */
-@caps.assumeSafe
 object Logic {
 
   /**

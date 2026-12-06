@@ -56,7 +56,7 @@ This restriction is not a proof of determinism. Calls to clocks, random-number g
 
 ## Safe mode
 
-Scala's experimental `-language:experimental.safe` option only lets code call definitions that are marked safe. PureLogic's public API, including the capabilities, `recover` and the top-level operators, is marked safe, so code compiled with this option can use it.
+Scala's experimental `-language:experimental.safe` option only lets code call definitions that are compiled in safe mode or marked safe. PureLogic's public API, including the capabilities, `recover` and the top-level operators, is one or the other, so code compiled with this option can use it.
 
 ## Separation checking
 

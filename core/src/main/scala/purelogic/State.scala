@@ -1,5 +1,8 @@
 package purelogic
 
+// Compiled in safe mode so that safe code can call these definitions.
+import language.experimental.safe
+
 /**
   * Read-only access to a mutable state of type `S`.
   *
@@ -8,7 +11,6 @@ package purelogic
   * @tparam S
   *   the type of the state
   */
-@caps.assumeSafe
 trait StateReader[+S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -30,7 +32,6 @@ trait StateReader[+S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
-@caps.assumeSafe
 trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -47,7 +48,6 @@ trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
-@caps.assumeSafe
 trait State[S] extends StateReader[S] with StateWriter[S] {
 
   /**
@@ -100,7 +100,6 @@ trait State[S] extends StateReader[S] with StateWriter[S] {
   }
 }
 
-@caps.assumeSafe
 object State {
 
   /**
