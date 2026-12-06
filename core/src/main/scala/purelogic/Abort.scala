@@ -4,6 +4,8 @@ import scala.util.boundary
 import scala.util.boundary.break
 import scala.util.control.NonFatal
 
+// Safe mode rejects `boundary` and `NonFatal`, so `Abort` is marked with `@caps.assumeSafe`.
+
 /**
   * Short-circuits a computation with an error of type `E`.
   *
@@ -12,6 +14,7 @@ import scala.util.control.NonFatal
   * @tparam E
   *   the type of error
   */
+@caps.assumeSafe
 trait Abort[-E] extends scala.caps.Control {
 
   /**
@@ -44,6 +47,7 @@ trait Abort[-E] extends scala.caps.Control {
     either.fold(fail, identity)
 }
 
+@caps.assumeSafe
 object Abort {
 
   /**

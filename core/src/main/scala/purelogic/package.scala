@@ -5,6 +5,8 @@ export EventSourcing.*
 export Reader.*
 export State.*
 export Writer.*
+// Compiled in safe mode so that safe code can call the exported forwarders.
+import language.experimental.safe
 
 /**
   * Type alias for a program that uses all 4 capabilities: `Reader`, `Writer`, `State`, and `Abort`.

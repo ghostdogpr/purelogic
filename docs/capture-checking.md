@@ -54,6 +54,10 @@ Leave the result type of `Transition.run` inferred, as in the event-sourcing exa
 
 This restriction is not a proof of determinism. Calls to clocks, random-number generators, and other untracked effects still compile. Transitions must avoid those effects for replay to reproduce the same state.
 
+## Safe mode
+
+Scala's experimental `-language:experimental.safe` option only lets code call definitions that are compiled in safe mode or marked safe. PureLogic's public API, including the capabilities, `recover` and the top-level operators, is one or the other, so code compiled with this option can use it.
+
 ## Separation checking
 
 Scala's separate `-language:experimental.separationChecking` option is not supported by PureLogic yet. `State`, `Writer`, and `EventSourcing` are declared exclusive, but nested operations such as `recover` pass the same capability both as a context parameter and inside the body. Separation checking rejects this overlap.

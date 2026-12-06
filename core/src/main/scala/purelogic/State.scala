@@ -1,5 +1,7 @@
 package purelogic
 
+import language.experimental.safe
+
 /**
   * Read-only access to a mutable state of type `S`.
   *

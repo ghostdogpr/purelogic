@@ -1,5 +1,7 @@
 package purelogic
 
+import language.experimental.safe
+
 /**
   * Convenience functions for running programs that use all 4 capabilities.
   */

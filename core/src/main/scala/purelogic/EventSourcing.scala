@@ -1,6 +1,7 @@
 package purelogic
 
 import EventSourcing.Transition
+import language.experimental.safe
 
 /**
   * Combines [[State]] and [[Writer]] to enforce the event sourcing pattern: every state change must go through a

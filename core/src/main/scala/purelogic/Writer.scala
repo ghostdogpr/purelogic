@@ -3,6 +3,8 @@ package purelogic
 import scala.annotation.unchecked.uncheckedVariance
 import scala.collection.mutable.ArrayBuffer
 
+// Safe mode rejects `@uncheckedVariance` and the mutable log, so `Writer` is marked with `@caps.assumeSafe`.
+
 /**
   * Accumulates values of type `W` during a computation.
   *
@@ -11,6 +13,7 @@ import scala.collection.mutable.ArrayBuffer
   * @tparam W
   *   the type of values to accumulate
   */
+@caps.assumeSafe
 trait Writer[-W] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -59,6 +62,7 @@ trait Writer[-W] extends scala.caps.ExclusiveCapability {
   }
 }
 
+@caps.assumeSafe
 object Writer {
 
   /**

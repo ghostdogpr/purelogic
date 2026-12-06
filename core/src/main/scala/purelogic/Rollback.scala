@@ -2,6 +2,8 @@ package purelogic
 
 import scala.util.NotGiven
 
+import language.experimental.safe
+
 /**
   * Lets `recover` and its variants undo the changes made by a block that fails.
   *

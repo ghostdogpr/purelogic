@@ -1,5 +1,7 @@
 package purelogic
 
+import language.experimental.safe
+
 /**
   * Extension methods for using `Abort` with standard library types.
   */
