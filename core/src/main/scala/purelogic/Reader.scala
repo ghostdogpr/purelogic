@@ -1,6 +1,5 @@
 package purelogic
 
-// Compiled in safe mode so that safe code can call these definitions.
 import language.experimental.safe
 
 /**
