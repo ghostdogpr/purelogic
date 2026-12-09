@@ -15,6 +15,9 @@ import scala.util.control.NonFatal
   *   the type of error
   */
 @caps.assumeSafe
+@scala.annotation.implicitNotFound(
+  "This code needs an Abort[${E}]. Add using Abort[${E}] to the enclosing function, or run the code inside Abort { ... }."
+)
 trait Abort[-E] extends scala.caps.Control {
 
   /**

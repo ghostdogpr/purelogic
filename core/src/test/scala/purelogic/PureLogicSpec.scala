@@ -1459,7 +1459,7 @@ class PureLogicSpec extends munit.FunSuite {
         clear
       }
     """)
-    assert(errors.contains("No given instance of type purelogic.Writer"), errors)
+    assert(errors.contains("This code needs a Writer["), errors)
   }
 
   test("EventSourcing: capture does not compile in an event-sourced program") {
@@ -1468,7 +1468,7 @@ class PureLogicSpec extends munit.FunSuite {
         capture(())
       }
     """)
-    assert(errors.contains("No given instance of type purelogic.Writer"), errors)
+    assert(errors.contains("This code needs a Writer["), errors)
   }
 
   test("EventSourcing: snapshot and rollback do not compile in an event-sourced program") {
@@ -1477,13 +1477,13 @@ class PureLogicSpec extends munit.FunSuite {
         snapshot[Nothing]
       }
     """)
-    assert(snapshotErrors.contains("parameter writer of method snapshot"), snapshotErrors)
+    assert(snapshotErrors.contains("This code needs a Writer[Nothing]."), snapshotErrors)
     val rollbackErrors = compileErrors("""
       Logic.runEventSourcing[Unit, String, Int, String, Unit](0, ()) {
         rollback[Nothing](???)
       }
     """)
-    assert(rollbackErrors.contains("parameter writer of method rollback"), rollbackErrors)
+    assert(rollbackErrors.contains("This code needs a Writer[Nothing]."), rollbackErrors)
   }
 
   test("Reader: read does not compile without a Reader") {
@@ -1492,6 +1492,6 @@ class PureLogicSpec extends munit.FunSuite {
         read[Unit]
       }
     """)
-    assert(errors.contains("No given instance of type purelogic.Reader"), errors)
+    assert(errors.contains("This code needs a Reader[Unit]."), errors)
   }
 }

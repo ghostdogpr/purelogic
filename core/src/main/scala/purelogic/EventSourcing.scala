@@ -14,6 +14,9 @@ import language.experimental.safe
   * @tparam Err
   *   the type of errors that transitions can raise
   */
+@scala.annotation.implicitNotFound(
+  "This code needs an EventSourcing[${Ev}, ${S}, ${Err}]. Add using EventSourcing[${Ev}, ${S}, ${Err}] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
+)
 trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
   protected given state: State[S]
   protected given writer: Writer[Ev]
