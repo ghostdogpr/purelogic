@@ -3,8 +3,7 @@ package purelogictest
 import munit.Location
 
 // Checks the compiler messages for a missing capability as code outside the purelogic package sees them, including
-// that the compiler does not suggest imports of the library's internal givens. The library's operations name
-// themselves in the message, and a function that only takes a capability gets the message of the capability's type.
+// that the compiler does not suggest imports of the library's internal givens.
 class MissingCapabilitySpec extends munit.FunSuite {
 
   private def assertMessage(errors: String, message: String)(using Location): Unit = {
@@ -19,7 +18,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "get needs a StateReader[Int]. Add using StateReader[Int] to the enclosing function, or run the code inside State(initial) { ... }."
+      "This code needs a StateReader[Int]. Add using StateReader[Int] to the enclosing function, or run the code inside State(initial) { ... }."
     )
   }
 
@@ -42,7 +41,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "set needs a StateWriter[Int]. Add using StateWriter[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
+      "This code needs a StateWriter[Int]. Add using StateWriter[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
     )
   }
 
@@ -65,7 +64,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "update needs a State[Int]. Add using State[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
+      "This code needs a State[Int]. Add using State[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
     )
   }
 
@@ -88,7 +87,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "read needs a Reader[Int]. Add using Reader[Int] to the enclosing function, or run the code inside Reader(value) { ... }."
+      "This code needs a Reader[Int]. Add using Reader[Int] to the enclosing function, or run the code inside Reader(value) { ... }."
     )
   }
 
@@ -111,7 +110,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "write needs a Writer[String]. Add using Writer[String] to the enclosing function, or run the code inside Writer { ... }. An event-sourced program records its events with writeEvent."
+      "This code needs a Writer[String]. Add using Writer[String] to the enclosing function, or run the code inside Writer { ... }. An event-sourced program records its events with writeEvent."
     )
   }
 
@@ -134,7 +133,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "fail needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
+      "This code needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
     )
   }
 
@@ -146,7 +145,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "orFail needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
+      "This code needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
     )
   }
 
@@ -157,7 +156,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "attempt needs an Abort[Throwable]. Add using Abort[Throwable] to the enclosing function, or run the code inside Abort { ... }."
+      "This code needs an Abort[Throwable]. Add using Abort[Throwable] to the enclosing function, or run the code inside Abort { ... }."
     )
   }
 
@@ -183,7 +182,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "writeEvent needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
+      "This code needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
     )
   }
 
@@ -197,7 +196,7 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "replayEvents needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
+      "This code needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
     )
   }
 

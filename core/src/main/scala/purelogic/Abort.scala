@@ -15,7 +15,9 @@ import scala.util.control.NonFatal
   *   the type of error
   */
 @caps.assumeSafe
-@scala.annotation.implicitNotFound("This code" + MissingCapability.abort)
+@scala.annotation.implicitNotFound(
+  "This code needs an Abort[${E}]. Add using Abort[${E}] to the enclosing function, or run the code inside Abort { ... }."
+)
 trait Abort[-E] extends scala.caps.Control {
 
   /**
@@ -72,42 +74,32 @@ object Abort {
   /**
     * Aborts the computation with the given error.
     */
-  inline def fail[E](e: E)(using @scala.annotation.implicitNotFound("fail" + MissingCapability.abort) abort: Abort[E]): Nothing = abort.fail(e)
+  inline def fail[E](e: E)(using abort: Abort[E]): Nothing = abort.fail(e)
 
   /**
     * Fails if the condition is not met.
     */
-  inline def ensure[E](condition: Boolean, error: => E)(
-    using @scala.annotation.implicitNotFound("ensure" + MissingCapability.abort) abort: Abort[E]
-  ): Unit = abort.ensure(condition, error)
+  inline def ensure[E](condition: Boolean, error: => E)(using abort: Abort[E]): Unit = abort.ensure(condition, error)
 
   /**
     * Fails if the condition is met.
     */
-  inline def ensureNot[E](condition: Boolean, error: => E)(
-    using @scala.annotation.implicitNotFound("ensureNot" + MissingCapability.abort) abort: Abort[E]
-  ): Unit = abort.ensureNot(condition, error)
+  inline def ensureNot[E](condition: Boolean, error: => E)(using abort: Abort[E]): Unit = abort.ensureNot(condition, error)
 
   /**
     * Extracts the value from an `Option`, or fails with the given error.
     */
-  inline def extractOption[E, A](option: Option[A], error: => E)(
-    using @scala.annotation.implicitNotFound("extractOption" + MissingCapability.abort) abort: Abort[E]
-  ): A = abort.extractOption(option, error)
+  inline def extractOption[E, A](option: Option[A], error: => E)(using abort: Abort[E]): A = abort.extractOption(option, error)
 
   /**
     * Extracts the `Right` value from an `Either`, or fails with the `Left`.
     */
-  inline def extractEither[E, A](either: Either[E, A])(
-    using @scala.annotation.implicitNotFound("extractEither" + MissingCapability.abort) abort: Abort[E]
-  ): A = abort.extractEither(either)
+  inline def extractEither[E, A](either: Either[E, A])(using abort: Abort[E]): A = abort.extractEither(either)
 
   /**
     * Extracts the value from a `Try`, or fails with the `Throwable`. Requires `Abort[Throwable]`.
     */
-  def extractTry[A](t: scala.util.Try[A])(
-    using @scala.annotation.implicitNotFound("extractTry" + MissingCapability.abortThrowable) abort: Abort[Throwable]
-  ): A =
+  def extractTry[A](t: scala.util.Try[A])(using abort: Abort[Throwable]): A =
     t.fold(abort.fail, identity)
 
   /**
@@ -115,7 +107,7 @@ object Abort {
     * (`VirtualMachineError`, `InterruptedException`, `ControlThrowable`, etc.) and `boundary.Break` propagate
     * unchanged. Requires `Abort[Throwable]`.
     */
-  def attempt[A](f: => A)(using @scala.annotation.implicitNotFound("attempt" + MissingCapability.abortThrowable) abort: Abort[Throwable]): A =
+  def attempt[A](f: => A)(using abort: Abort[Throwable]): A =
     try f
     catch {
       case b: boundary.Break[?] => throw b
@@ -142,9 +134,7 @@ object Abort {
     * and writes. Unmatched errors are re-raised without rollback, leaving state and writes intact for the outer scope to
     * observe or handle. In an event-sourced program, the events are rolled back together with the state.
     */
-  def recoverSome[E, A](f: Abort[E] ?=> A)(
-    handler: PartialFunction[E, A]^
-  )(using rollback: Rollback, @scala.annotation.implicitNotFound("recoverSome" + MissingCapability.abort) abort: Abort[E]): A =
+  def recoverSome[E, A](f: Abort[E] ?=> A)(handler: PartialFunction[E, A]^)(using Rollback, Abort[E]): A =
     doRecoverSome(keepLog = false)(f)(handler)
 
   /**
@@ -152,9 +142,7 @@ object Abort {
     * re-raised without rollback (same as `recoverSome`). In an event-sourced program, keeps the events from the matched
     * block and the state they produced.
     */
-  def recoverSomeKeepLog[E, A](f: Abort[E] ?=> A)(
-    handler: PartialFunction[E, A]^
-  )(using rollback: Rollback, @scala.annotation.implicitNotFound("recoverSomeKeepLog" + MissingCapability.abort) abort: Abort[E]): A =
+  def recoverSomeKeepLog[E, A](f: Abort[E] ?=> A)(handler: PartialFunction[E, A]^)(using Rollback, Abort[E]): A =
     doRecoverSome(keepLog = true)(f)(handler)
 
   private def doRecover[E, A](keepLog: Boolean)(f: Abort[E] ?=> A)(handler: E => A)(using rollback: Rollback): A = {

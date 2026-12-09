@@ -11,7 +11,7 @@ object syntax {
     /**
       * Extracts the value from this `Option`, or fails with the given error.
       */
-    inline def orFail[E](error: => E)(using @scala.annotation.implicitNotFound("orFail" + MissingCapability.abort) abort: Abort[E]): A =
+    inline def orFail[E](error: => E)(using Abort[E]): A =
       Abort.extractOption(opt, error)
   }
 
@@ -20,7 +20,7 @@ object syntax {
     /**
       * Extracts the `Right` value from this `Either`, or fails with the `Left`.
       */
-    inline def orFail(using @scala.annotation.implicitNotFound("orFail" + MissingCapability.abort) abort: Abort[E]): A =
+    inline def orFail(using Abort[E]): A =
       Abort.extractEither(either)
   }
 
@@ -29,7 +29,7 @@ object syntax {
     /**
       * Extracts the value from this `Try`, or fails with the `Throwable`. Requires `Abort[Throwable]`.
       */
-    inline def orFail(using @scala.annotation.implicitNotFound("orFail" + MissingCapability.abortThrowable) abort: Abort[Throwable]): A =
+    inline def orFail(using Abort[Throwable]): A =
       Abort.extractTry(t)
   }
 }
