@@ -14,6 +14,9 @@ import scala.collection.mutable.ArrayBuffer
   *   the type of values to accumulate
   */
 @caps.assumeSafe
+@scala.annotation.implicitNotFound(
+  "This code needs a Writer[${W}] capability to write values of type ${W}. Run it inside Writer { ... } or Logic.run, or add Writer[${W}] to the enclosing function's using clause or context function type. An event-sourced program records its events with writeEvent"
+)
 trait Writer[-W] extends scala.caps.ExclusiveCapability {
 
   /**

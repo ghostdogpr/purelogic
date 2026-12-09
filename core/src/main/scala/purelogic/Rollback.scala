@@ -30,7 +30,9 @@ sealed trait Rollback extends scala.caps.ExclusiveCapability {
 
 object Rollback extends RollbackLowPriority {
 
-  private[purelogic] opaque type StateInScope[S] <: State[S] = State[S]
+  // `StateInScope` and `WriterInScope` are not bounded by `State` and `Writer`, so that when a `State` or `Writer` is
+  // missing, the compiler does not suggest importing their givens.
+  private[purelogic] opaque type StateInScope[S] <: scala.caps.ExclusiveCapability = State[S]
 
   object StateInScope extends StateInScopeLowPriority {
     given fromState[S](using s: State[S]): StateInScope[S] = s
@@ -46,7 +48,7 @@ object Rollback extends RollbackLowPriority {
     }
   }
 
-  private[purelogic] opaque type WriterInScope[W] <: Writer[W] = Writer[W]
+  private[purelogic] opaque type WriterInScope[W] <: scala.caps.ExclusiveCapability = Writer[W]
 
   object WriterInScope extends WriterInScopeLowPriority {
     given fromWriter[W](using w: Writer[W]): WriterInScope[W] = w
@@ -77,7 +79,7 @@ object Rollback extends RollbackLowPriority {
   ): Rollback =
     eventSourcing.rollback(writer, state)
 
-  private[purelogic] def apply[W, S](writer: Writer[W], state: State[S]): Rollback =
+  private[purelogic] def apply[W, S](writer: WriterInScope[W], state: StateInScope[S]): Rollback =
     new Rollback {
       def checkpoint: Boolean => Unit = {
         val saved = state.get

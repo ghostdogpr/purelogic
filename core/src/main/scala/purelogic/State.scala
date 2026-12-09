@@ -10,6 +10,9 @@ import language.experimental.safe
   * @tparam S
   *   the type of the state
   */
+@scala.annotation.implicitNotFound(
+  "This code needs a StateReader[${S}] capability to read the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] or StateReader[${S}] to the enclosing function's using clause or context function type"
+)
 trait StateReader[+S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -31,6 +34,9 @@ trait StateReader[+S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
+@scala.annotation.implicitNotFound(
+  "This code needs a StateWriter[${S}] capability to set the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] or StateWriter[${S}] to the enclosing function's using clause or context function type. An event-sourced program changes its state with writeEvent"
+)
 trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -47,6 +53,9 @@ trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
+@scala.annotation.implicitNotFound(
+  "This code needs a State[${S}] capability to change the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] to the enclosing function's using clause or context function type. A StateReader can only read the state, and an event-sourced program changes its state with writeEvent"
+)
 trait State[S] extends StateReader[S] with StateWriter[S] {
 
   /**

@@ -10,6 +10,9 @@ import language.experimental.safe
   * @tparam R
   *   the type of the value to read
   */
+@scala.annotation.implicitNotFound(
+  "This code needs a Reader[${R}] capability to read a value of type ${R}. Run it inside Reader(value) { ... } or Logic.run, or add Reader[${R}] to the enclosing function's using clause or context function type"
+)
 trait Reader[+R] extends scala.caps.SharedCapability {
 
   /**
