@@ -14,9 +14,7 @@ import scala.collection.mutable.ArrayBuffer
   *   the type of values to accumulate
   */
 @caps.assumeSafe
-@scala.annotation.implicitNotFound(
-  "This code needs a Writer[${W}] capability to write values of type ${W}. Run it inside Writer { ... } or Logic.run, or add Writer[${W}] to the enclosing function's using clause or context function type. An event-sourced program records its events with writeEvent"
-)
+@scala.annotation.implicitNotFound("This code" + MissingCapability.writer)
 trait Writer[-W] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -103,31 +101,37 @@ object Writer {
   /**
     * Appends a single value to the log.
     */
-  inline def write[W](w: W)(using writer: Writer[W]): Unit = writer.write(w)
+  inline def write[W](w: W)(using @scala.annotation.implicitNotFound("write" + MissingCapability.writer) writer: Writer[W]): Unit = writer.write(w)
 
   /**
     * Appends multiple values to the log at once.
     */
-  def writeAll[W](elems: IterableOnce[W]^)(using writer: Writer[W]): Unit = writer.writeAll(elems)
+  def writeAll[W](elems: IterableOnce[W]^)(using @scala.annotation.implicitNotFound("writeAll" + MissingCapability.writer) writer: Writer[W]): Unit =
+    writer.writeAll(elems)
 
   /**
     * Clears all accumulated values.
     */
-  inline def clear[W](using writer: Writer[W]): Unit = writer.clear
+  inline def clear[W](using @scala.annotation.implicitNotFound("clear" + MissingCapability.writer) writer: Writer[W]): Unit = writer.clear
 
   /**
     * Runs a block in a nested scope, returning both the captured writes and the result. The captured writes are also
     * forwarded to the outer writer.
     */
-  inline def capture[W, A](inline body: Writer[W] ?=> A)(using writer: Writer[W]): (Vector[W], A) = writer.capture(body)
+  inline def capture[W, A](inline body: Writer[W] ?=> A)(
+    using @scala.annotation.implicitNotFound("capture" + MissingCapability.writer) writer: Writer[W]
+  ): (Vector[W], A) = writer.capture(body)
 
   /**
     * Captures the current contents of the log so they can be restored later with [[rollback]].
     */
-  inline def snapshot[W](using writer: Writer[W]): writer.Snapshot = writer.snapshot
+  inline def snapshot[W](using @scala.annotation.implicitNotFound("snapshot" + MissingCapability.writer) writer: Writer[W]): writer.Snapshot =
+    writer.snapshot
 
   /**
     * Restores the log to the contents captured by an earlier [[snapshot]], discarding any writes made since.
     */
-  inline def rollback[W](using writer: Writer[W])(to: writer.Snapshot): Unit = writer.rollback(to)
+  inline def rollback[W](using @scala.annotation.implicitNotFound("rollback" + MissingCapability.writer) writer: Writer[W])(
+    to: writer.Snapshot
+  ): Unit = writer.rollback(to)
 }

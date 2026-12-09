@@ -3,23 +3,13 @@ package purelogictest
 import munit.Location
 
 // Checks the compiler messages for a missing capability as code outside the purelogic package sees them, including
-// that the compiler does not suggest imports of the library's internal givens.
+// that the compiler does not suggest imports of the library's internal givens. The library's operations name
+// themselves in the message, and a function that only takes a capability gets the message of the capability's type.
 class MissingCapabilitySpec extends munit.FunSuite {
 
   private def assertMessage(errors: String, message: String)(using Location): Unit = {
     assert(errors.contains(message), errors)
     assert(!errors.contains("The following import"), errors)
-  }
-
-  test("State: update without a State") {
-    val errors = compileErrors("""
-      import purelogic.*
-      def program(using StateReader[Int], Abort[String]): Unit = update[Int](_ + 1)
-    """)
-    assertMessage(
-      errors,
-      "This code needs a State[Int] capability to change the state. Run it inside State(initial) { ... } or Logic.run, or add State[Int] to the enclosing function's using clause or context function type. A StateReader can only read the state, and an event-sourced program changes its state with writeEvent"
-    )
   }
 
   test("StateReader: get without a StateReader") {
@@ -29,7 +19,19 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "This code needs a StateReader[Int] capability to read the state. Run it inside State(initial) { ... } or Logic.run, or add State[Int] or StateReader[Int] to the enclosing function's using clause or context function type"
+      "get needs a StateReader[Int]. Add using StateReader[Int] to the enclosing function, or run the code inside State(initial) { ... }."
+    )
+  }
+
+  test("StateReader: a function that takes a StateReader") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using StateReader[Int]): Int = 1
+      def program: Int = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs a StateReader[Int]. Add using StateReader[Int] to the enclosing function, or run the code inside State(initial) { ... }."
     )
   }
 
@@ -40,7 +42,42 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "This code needs a StateWriter[Int] capability to set the state. Run it inside State(initial) { ... } or Logic.run, or add State[Int] or StateWriter[Int] to the enclosing function's using clause or context function type. An event-sourced program changes its state with writeEvent"
+      "set needs a StateWriter[Int]. Add using StateWriter[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
+    )
+  }
+
+  test("StateWriter: a function that takes a StateWriter") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using StateWriter[Int]): Unit = ()
+      def program(using StateReader[Int]): Unit = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs a StateWriter[Int]. Add using StateWriter[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
+    )
+  }
+
+  test("State: update without a State") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def program(using StateReader[Int], Abort[String]): Unit = update[Int](_ + 1)
+    """)
+    assertMessage(
+      errors,
+      "update needs a State[Int]. Add using State[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
+    )
+  }
+
+  test("State: a function that takes a State") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using State[Int]): Unit = ()
+      def program(using StateReader[Int]): Unit = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs a State[Int]. Add using State[Int] to the enclosing function, or run the code inside State(initial) { ... }. An event-sourced program changes its state with writeEvent."
     )
   }
 
@@ -51,7 +88,19 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "This code needs a Reader[Int] capability to read a value of type Int. Run it inside Reader(value) { ... } or Logic.run, or add Reader[Int] to the enclosing function's using clause or context function type"
+      "read needs a Reader[Int]. Add using Reader[Int] to the enclosing function, or run the code inside Reader(value) { ... }."
+    )
+  }
+
+  test("Reader: a function that takes a Reader") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using Reader[Int]): Int = 1
+      def program: Int = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs a Reader[Int]. Add using Reader[Int] to the enclosing function, or run the code inside Reader(value) { ... }."
     )
   }
 
@@ -62,18 +111,65 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "This code needs a Writer[String] capability to write values of type String. Run it inside Writer { ... } or Logic.run, or add Writer[String] to the enclosing function's using clause or context function type. An event-sourced program records its events with writeEvent"
+      "write needs a Writer[String]. Add using Writer[String] to the enclosing function, or run the code inside Writer { ... }. An event-sourced program records its events with writeEvent."
+    )
+  }
+
+  test("Writer: a function that takes a Writer") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using Writer[String]): Unit = ()
+      def program: Unit = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs a Writer[String]. Add using Writer[String] to the enclosing function, or run the code inside Writer { ... }. An event-sourced program records its events with writeEvent."
     )
   }
 
   test("Abort: fail without an Abort") {
     val errors = compileErrors("""
       import purelogic.*
-      def program(using Abort[Int]): Unit = Abort.fail("error")
+      def program(using Abort[Int]): Unit = fail("error")
     """)
     assertMessage(
       errors,
-      "This code needs an Abort[String] capability to fail with an error of type String. Run it inside Abort { ... } or Logic.run, or add Abort[String] to the enclosing function's using clause or context function type"
+      "fail needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
+    )
+  }
+
+  test("Abort: orFail without an Abort") {
+    val errors = compileErrors("""
+      import purelogic.*
+      import purelogic.syntax.*
+      def program: Int = Left[String, Int]("error").orFail
+    """)
+    assertMessage(
+      errors,
+      "orFail needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
+    )
+  }
+
+  test("Abort: attempt without an Abort[Throwable]") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def program(using Abort[String]): Int = attempt(1)
+    """)
+    assertMessage(
+      errors,
+      "attempt needs an Abort[Throwable]. Add using Abort[Throwable] to the enclosing function, or run the code inside Abort { ... }."
+    )
+  }
+
+  test("Abort: a function that takes an Abort") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using Abort[String]): Unit = ()
+      def program(using Abort[Int]): Unit = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs an Abort[String]. Add using Abort[String] to the enclosing function, or run the code inside Abort { ... }."
     )
   }
 
@@ -87,7 +183,33 @@ class MissingCapabilitySpec extends munit.FunSuite {
     """)
     assertMessage(
       errors,
-      "This code needs an EventSourcing[String, Int, String] capability to write events. Run it inside Logic.runEventSourcing or EventSourcing { ... }, or add EventSourcing[String, Int, String] to the enclosing function's using clause or context function type"
+      "writeEvent needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
+    )
+  }
+
+  test("EventSourcing: replayEvents without an EventSourcing") {
+    val errors = compileErrors("""
+      import purelogic.*
+      given Transition[String, Int, String] with {
+        def run(ev: String) = update[Int](_ + 1)
+      }
+      def program(using Abort[String]): Unit = replayEvents[String, Int, String](Vector("event"))
+    """)
+    assertMessage(
+      errors,
+      "replayEvents needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
+    )
+  }
+
+  test("EventSourcing: a function that takes an EventSourcing") {
+    val errors = compileErrors("""
+      import purelogic.*
+      def helper(using EventSourcing[String, Int, String]): Unit = ()
+      def program: Unit = helper
+    """)
+    assertMessage(
+      errors,
+      "This code needs an EventSourcing[String, Int, String]. Add using EventSourcing[String, Int, String] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
     )
   }
 }

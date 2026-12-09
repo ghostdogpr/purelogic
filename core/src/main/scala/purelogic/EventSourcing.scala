@@ -14,9 +14,7 @@ import language.experimental.safe
   * @tparam Err
   *   the type of errors that transitions can raise
   */
-@scala.annotation.implicitNotFound(
-  "This code needs an EventSourcing[${Ev}, ${S}, ${Err}] capability to write events. Run it inside Logic.runEventSourcing or EventSourcing { ... }, or add EventSourcing[${Ev}, ${S}, ${Err}] to the enclosing function's using clause or context function type"
-)
+@scala.annotation.implicitNotFound("This code" + MissingCapability.eventSourcing)
 trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
   protected given state: State[S]
   protected given writer: Writer[Ev]
@@ -89,7 +87,7 @@ object EventSourcing {
     * recorded.
     */
   inline def writeEvent[Ev1 <: Ev, Ev, S, Err](event: Ev1)(using transition: Transition[Ev1, S, Err])(
-    using eventSourcing: EventSourcing[Ev, S, Err],
+    using @scala.annotation.implicitNotFound("writeEvent" + MissingCapability.eventSourcing) eventSourcing: EventSourcing[Ev, S, Err],
     abort: Abort[Err]
   ): Unit =
     eventSourcing.writeEvent(event)
@@ -100,7 +98,7 @@ object EventSourcing {
     * [[Abort]] or by throwing, the replay stops and the state is restored to what it was before that transition.
     */
   def replayEvents[Ev, S, Err](events: Iterable[Ev]^)(using transition: Transition[Ev, S, Err])(
-    using eventSourcing: EventSourcing[Ev, S, Err],
+    using @scala.annotation.implicitNotFound("replayEvents" + MissingCapability.eventSourcing) eventSourcing: EventSourcing[Ev, S, Err],
     abort: Abort[Err]
   ): Unit =
     eventSourcing.replayEvents(events)

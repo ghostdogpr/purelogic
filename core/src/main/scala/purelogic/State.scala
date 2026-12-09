@@ -10,9 +10,7 @@ import language.experimental.safe
   * @tparam S
   *   the type of the state
   */
-@scala.annotation.implicitNotFound(
-  "This code needs a StateReader[${S}] capability to read the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] or StateReader[${S}] to the enclosing function's using clause or context function type"
-)
+@scala.annotation.implicitNotFound("This code" + MissingCapability.stateReader)
 trait StateReader[+S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -34,9 +32,7 @@ trait StateReader[+S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
-@scala.annotation.implicitNotFound(
-  "This code needs a StateWriter[${S}] capability to set the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] or StateWriter[${S}] to the enclosing function's using clause or context function type. An event-sourced program changes its state with writeEvent"
-)
+@scala.annotation.implicitNotFound("This code" + MissingCapability.stateWriter)
 trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
 
   /**
@@ -53,9 +49,7 @@ trait StateWriter[-S] extends scala.caps.ExclusiveCapability {
   * @tparam S
   *   the type of the state
   */
-@scala.annotation.implicitNotFound(
-  "This code needs a State[${S}] capability to change the state. Run it inside State(initial) { ... } or Logic.run, or add State[${S}] to the enclosing function's using clause or context function type. A StateReader can only read the state, and an event-sourced program changes its state with writeEvent"
-)
+@scala.annotation.implicitNotFound("This code" + MissingCapability.state)
 trait State[S] extends StateReader[S] with StateWriter[S] {
 
   /**
@@ -127,52 +121,60 @@ object State {
   /**
     * Returns the current state.
     */
-  inline def get[S](using s: StateReader[S]): S = s.get
+  inline def get[S](using @scala.annotation.implicitNotFound("get" + MissingCapability.stateReader) s: StateReader[S]): S = s.get
 
   /**
     * Applies a projection function to the state and returns the result.
     */
-  inline def get[S, A](using s: StateReader[S])(inline f: S => A): A = s.get(f)
+  inline def get[S, A](using @scala.annotation.implicitNotFound("get" + MissingCapability.stateReader) s: StateReader[S])(inline f: S => A): A =
+    s.get(f)
 
   /**
     * Replaces the state with a new value.
     */
-  inline def set[S](v: S)(using s: StateWriter[S]): Unit = s.set(v)
+  inline def set[S](v: S)(using @scala.annotation.implicitNotFound("set" + MissingCapability.stateWriter) s: StateWriter[S]): Unit = s.set(v)
 
   /**
     * Modifies the state using a function.
     */
-  inline def update[S](using s: State[S])(inline f: S => S): Unit = s.update(f)
+  inline def update[S](using @scala.annotation.implicitNotFound("update" + MissingCapability.state) s: State[S])(inline f: S => S): Unit = s.update(f)
 
   /**
     * Updates the state using a function and returns the new state.
     */
-  inline def updateAndGet[S](using s: State[S])(inline f: S => S): S = s.updateAndGet(f)
+  inline def updateAndGet[S](using @scala.annotation.implicitNotFound("updateAndGet" + MissingCapability.state) s: State[S])(inline f: S => S): S =
+    s.updateAndGet(f)
 
   /**
     * Computes a return value and a new state from the current state in one step.
     */
-  inline def modify[S, A](using s: State[S])(inline f: S => (A, S)): A = s.modify(f)
+  inline def modify[S, A](using @scala.annotation.implicitNotFound("modify" + MissingCapability.state) s: State[S])(inline f: S => (A, S)): A =
+    s.modify(f)
 
   /**
     * Returns the old state and replaces it with the given value.
     */
-  inline def getAndSet[S](v: S)(using s: State[S]): S = s.getAndSet(v)
+  inline def getAndSet[S](v: S)(using @scala.annotation.implicitNotFound("getAndSet" + MissingCapability.state) s: State[S]): S = s.getAndSet(v)
 
   /**
     * Returns the old state and modifies it using a function.
     */
-  inline def getAndUpdate[S](using s: State[S])(inline f: S => S): S = s.getAndUpdate(f)
+  inline def getAndUpdate[S](using @scala.annotation.implicitNotFound("getAndUpdate" + MissingCapability.state) s: State[S])(inline f: S => S): S =
+    s.getAndUpdate(f)
 
   /**
     * Runs a block with a modified state. The original state is restored after the block completes.
     */
-  inline def localState[S, A](using s: State[S])(inline f: S => S)(inline body: State[S] ?=> A): A = s.local(f)(body)
+  inline def localState[S, A](using @scala.annotation.implicitNotFound("localState" + MissingCapability.state) s: State[S])(inline f: S => S)(
+    inline body: State[S] ?=> A
+  ): A = s.local(f)(body)
 
   /**
     * Runs a block that operates on a subset of the state. Reads and writes to the focused state are reflected in the
     * outer state.
     */
-  inline def focusState[S, A, B](using s: State[S])(getFocus: S -> A)(setFocus: (S, A) -> S)(inline body: State[A] ?=> B): B =
+  inline def focusState[S, A, B](using @scala.annotation.implicitNotFound("focusState" + MissingCapability.state) s: State[S])(getFocus: S -> A)(
+    setFocus: (S, A) -> S
+  )(inline body: State[A] ?=> B): B =
     s.focus(getFocus)(setFocus)(body)
 }
