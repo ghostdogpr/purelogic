@@ -9,7 +9,7 @@ val zioPreludeVersion = "1.0.0-RC49"
 val kyoVersion        = "1.0.0-RC7"
 val turboliftVersion  = "0.130.0"
 val zioVersion        = "2.1.24"
-val munitVersion      = "1.3.6"
+val munitVersion      = "1.3.7"
 
 scalaVersion := scala3Version
 organization := "com.github.ghostdogpr"
