@@ -87,10 +87,9 @@ trait State[S] extends StateReader[S] with StateWriter[S] {
     * Runs a block with a modified state. The original state is restored after the block completes.
     */
   def local[A](f: S => S)(body: State[S] ?=> A): A = {
-    val state    = this
     val previous = get
     set(f(previous))
-    try body(using state)
+    try body(using this)
     finally set(previous)
   }
 

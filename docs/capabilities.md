@@ -13,7 +13,7 @@ PureLogic also provides [`EventSourcing`](event-sourcing.md), a higher-level pat
 
 ## Calling capability functions
 
-Every capability exposes its functions in **3 different ways**. Let's use `State` as an example:
+You can call the functions of a capability in up to **3 different ways**. Let's use `State` as an example:
 
 ### 1. Root-level functions
 
@@ -58,6 +58,8 @@ def program(using account: State[Account], cart: State[Cart]): Unit = {
 
 This is essential when you have **two capabilities with the same type** (e.g. two `State[Int]`), where the compiler can't disambiguate on its own. It's also useful for **readability** when you have several capabilities with different type parameters.
 
+A few functions differ on an instance. `localState` and `focusState` are named `local` and `focus`, and `attempt`, `extractTry` and the four `recover` functions are not available.
+
 ## The `Logic` type alias
 
 When your function uses all 4 capabilities, the signature can get verbose:
@@ -101,8 +103,8 @@ These can be **nested** in any order:
 val (logs, result) =
   Reader(config) {
     Writer {
-      State(initialAccount) {
-        Abort {
+      Abort {
+        State(initialAccount) {
           myProgram
         }
       }

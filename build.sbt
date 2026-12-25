@@ -8,7 +8,6 @@ val catsMtlVersion    = "1.7.0"
 val zioPreludeVersion = "1.0.0-RC49"
 val kyoVersion        = "1.0.0-RC7"
 val turboliftVersion  = "0.130.0"
-val zioVersion        = "2.1.24"
 val munitVersion      = "1.3.7"
 
 scalaVersion := scala3Version
@@ -17,7 +16,6 @@ homepage     := Some(uri("https://ghostdogpr.github.io/purelogic/"))
 licenses     := List(License.Apache2)
 scmInfo      := Some(ScmInfo(uri("https://github.com/ghostdogpr/purelogic/"), "scm:git:git@github.com:ghostdogpr/purelogic.git"))
 developers   := List(Developer("ghostdogpr", "Pierre Ricadat", "ghostdogpr@gmail.com", uri("https://github.com/ghostdogpr")))
-resolvers += Resolver.sonatypeCentralSnapshots
 
 addCommandAlias("fmt", "all scalafmtSbt scalafmt Test/scalafmt")
 addCommandAlias("check", "all scalafmtSbtCheck scalafmtCheck Test/scalafmtCheck")
@@ -76,13 +74,7 @@ lazy val benchmarks = project
   .enablePlugins(JmhPlugin)
   .settings(name := "purelogic-benchmarks")
   .settings(commonSettings, jvmSettings)
-  .settings(scalaVersion := "3.9.0")
-  .settings(
-    scalacOptions := scalacOptions.value
-      .filterNot(_ == "-Ykind-projector")
-      .filterNot(_ == "-Xfatal-warnings")
-      .filterNot(_ == "-language:experimental.captureChecking") :+ "-Xkind-projector"
-  )
+  .settings(scalacOptions -= "-language:experimental.captureChecking", scalacOptions += "-Xkind-projector")
   .settings(publish / skip := true)
   .settings(
     libraryDependencies ++= Seq(
@@ -102,7 +94,6 @@ lazy val commonSettings = Def.settings(
     "-no-indent",
     "-Wunused:imports,params,privates,implicits,explicits",
     "-Wvalue-discard",
-    "-Xkind-projector",
     "-language:experimental.captureChecking"
   ),
   Test / fork := true

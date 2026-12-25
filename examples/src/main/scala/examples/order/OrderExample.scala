@@ -11,7 +11,7 @@ case class Cart(items: Vector[String], total: BigDecimal)
 enum Event {
   case ItemAdded(sku: String, price: BigDecimal)
   case DiscountApplied(percent: Int)
-  case BackorderSkipped(sku: String)
+  case ItemBackordered(sku: String)
 }
 
 enum Error {
@@ -42,10 +42,9 @@ object OrderExample {
 
     ensure(get(_.items.size) < maxItems, Error.TooManyItems(maxItems))
 
-    if (!env.allowBackorder && !inStock.contains(sku)) {
-      fail(Error.OutOfStock(sku))
-    } else if (!inStock.contains(sku)) {
-      write(Event.BackorderSkipped(sku))
+    if (!inStock.contains(sku)) {
+      ensure(env.allowBackorder, Error.OutOfStock(sku))
+      write(Event.ItemBackordered(sku))
     }
 
     update(cart => cart.copy(items = cart.items :+ sku, total = cart.total + price))
@@ -77,7 +76,7 @@ object OrderExample {
     events.foreach {
       case Event.ItemAdded(sku, price) => println(s"  Added $sku ($price)")
       case Event.DiscountApplied(pct)  => println(s"  Applied $pct% discount")
-      case Event.BackorderSkipped(sku) => println(s"  Skipped backorder for $sku")
+      case Event.ItemBackordered(sku)  => println(s"  Backordered $sku")
     }
     println()
 

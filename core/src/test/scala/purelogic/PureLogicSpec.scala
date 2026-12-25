@@ -87,12 +87,11 @@ class PureLogicSpec extends munit.FunSuite {
   // ---------------------------------------------------------------------------
 
   test("StateWriter: StateWriter is contravariant") {
-    def acceptsWriter(w: StateWriter[Int]): Unit = w.set(42)
-    val (finalState, _)                          = State(0) {
-      val state: State[Int] = summon[State[Int]]
-      acceptsWriter(state)
+    val (finalState, _) = State[Iterable[Int], Unit](Set(1, 2)) {
+      val writer: StateWriter[List[Int]] = summon[State[Iterable[Int]]]
+      writer.set(List(42))
     }
-    assertEquals(finalState, 42)
+    assertEquals(finalState, List(42))
   }
 
   test("StateWriter: function requiring only StateWriter works with State") {
@@ -159,6 +158,19 @@ class PureLogicSpec extends munit.FunSuite {
       }
     assertEquals(inner, 15)
     assertEquals(outer, 10)
+    assertEquals(finalState, 10)
+  }
+
+  test("State: local restores the state when the block aborts") {
+    val (finalState, result) =
+      State(10) {
+        Abort[String, Unit] {
+          localState(_ + 5) {
+            fail("oops")
+          }
+        }
+      }
+    assertEquals(result, Left("oops"))
     assertEquals(finalState, 10)
   }
 
@@ -312,8 +324,9 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("Abort: attempt catches exceptions") {
-    val result = Abort(attempt(throw new RuntimeException("boom")))
-    assert(result.isLeft)
+    val ex     = new RuntimeException("boom")
+    val result = Abort(attempt(throw ex))
+    assertEquals(result, Left(ex))
   }
 
   test("Abort: attempt passes through normal values") {
@@ -552,21 +565,6 @@ class PureLogicSpec extends munit.FunSuite {
         } { case "handled" => get }
       }
     assertEquals(result, Right((10, 10)))
-    assertEquals(logs, Vector("before"))
-  }
-
-  test("Recovery: recoverSome handles matching errors and rolls back state and logs") {
-    val (logs, result) =
-      Logic.run(0, ()) {
-        set(10)
-        write("before")
-        recoverSome {
-          set(99)
-          write("inside")
-          fail("handled")
-        } { case "handled" => -1 }
-      }
-    assertEquals(result, Right((10, -1)))
     assertEquals(logs, Vector("before"))
   }
 
@@ -879,8 +877,7 @@ class PureLogicSpec extends munit.FunSuite {
         Logic.simulateWith(AppState(Nil), Config(0.2)) {
           addItem("inner")
         }
-        val outerState = get
-        outerState
+        get
       }
     assertEquals(result, Right((AppState(List("outer")), AppState(List("outer")))))
     assertEquals(logs, Vector(Log("outer-log")))
@@ -889,11 +886,10 @@ class PureLogicSpec extends munit.FunSuite {
   test("Logic.run: simulateWith(mockState) reuses the outer Reader") {
     val (_, result) =
       Logic.run(AppState(Nil), Config(0.5)) {
-        val inner = Logic.simulateWith(AppState(List("mock"))) {
+        Logic.simulateWith(AppState(List("mock"))) {
           addItem("simulated")
           get
         }
-        inner
       }
     assertEquals(result, Right((AppState(Nil), AppState(List("mock", "simulated")))))
   }
@@ -941,37 +937,46 @@ class PureLogicSpec extends munit.FunSuite {
     assertEquals(logs, Vector("step1", "step2"))
   }
 
-  test("Composition: nested recover isolates inner failures") {
-    val (logs, result) =
-      Logic.run(0, ()) {
-        write("outer")
-        val inner = recover {
-          write("inner")
-          fail("inner-err")
-        }(e => s"recovered: $e")
-        write(inner)
-        42
-      }
-    assertEquals(result, Right((0, 42)))
-    assertEquals(logs, Vector("outer", "recovered: inner-err"))
-  }
-
   // ---------------------------------------------------------------------------
   // EventSourcing
   // ---------------------------------------------------------------------------
 
-  test("EventSourcing: writeEvent applies transitions and runEventSourcing returns events, final state, and result") {
-    case class Counter(value: Int)
-    enum CounterEvent { case Incremented; case Decremented }
-    import CounterEvent.*
+  case class Counter(value: Int)
+  enum CounterEvent { case Incremented; case Decremented }
+  import CounterEvent.*
 
-    given Transition[CounterEvent, Counter, Nothing] with {
-      def run(ev: CounterEvent) = ev match {
-        case Incremented => update(c => c.copy(value = c.value + 1))
-        case Decremented => update(c => c.copy(value = c.value - 1))
+  given Transition[CounterEvent, Counter, Nothing] with {
+    def run(ev: CounterEvent) = ev match {
+      case Incremented => update(c => c.copy(value = c.value + 1))
+      case Decremented => update(c => c.copy(value = c.value - 1))
+    }
+  }
+
+  case class Account(balance: Int)
+  enum AccountEvent { case Withdrawn(amount: Int) }
+  import AccountEvent.*
+
+  object CheckThenUpdate {
+    given Transition[AccountEvent, Account, String] with {
+      def run(ev: AccountEvent) = ev match {
+        case Withdrawn(amount) =>
+          ensure(get[Account].balance >= amount, "insufficient funds")
+          update(a => a.copy(balance = a.balance - amount))
       }
     }
+  }
 
+  object UpdateThenCheck {
+    given Transition[AccountEvent, Account, String] with {
+      def run(ev: AccountEvent) = ev match {
+        case Withdrawn(amount) =>
+          update(a => a.copy(balance = a.balance - amount))
+          ensure(get[Account].balance >= 0, "insufficient funds")
+      }
+    }
+  }
+
+  test("EventSourcing: writeEvent applies transitions and runEventSourcing returns events, final state, and result") {
     val result = Logic.runEventSourcing(Counter(0), ()) {
       writeEvent(Incremented)
       writeEvent(Incremented)
@@ -982,17 +987,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: writeEvent aborts when transition fails") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       writeEvent(Withdrawn(30))
@@ -1001,40 +996,7 @@ class PureLogicSpec extends munit.FunSuite {
     assertEquals(result, Left("insufficient funds"))
   }
 
-  test("EventSourcing: replayEvents rebuilds state without emitting events") {
-    case class Counter(value: Int)
-    enum CounterEvent { case Incremented; case Decremented }
-    import CounterEvent.*
-
-    given Transition[CounterEvent, Counter, Nothing] with {
-      def run(ev: CounterEvent) = ev match {
-        case Incremented => update(c => c.copy(value = c.value + 1))
-        case Decremented => update(c => c.copy(value = c.value - 1))
-      }
-    }
-
-    val history = Vector(Incremented, Incremented, Decremented)
-
-    val (events, finalState, _) = Logic.runEventSourcingInfallible(Counter(0), ()) {
-      replayEvents(history)
-      get
-    }
-    assertEquals(finalState, Counter(1))
-    assertEquals(events, Vector())
-  }
-
   test("EventSourcing: replayEvents followed by writeEvent only records new events") {
-    case class Counter(value: Int)
-    enum CounterEvent { case Incremented; case Decremented }
-    import CounterEvent.*
-
-    given Transition[CounterEvent, Counter, Nothing] with {
-      def run(ev: CounterEvent) = ev match {
-        case Incremented => update(c => c.copy(value = c.value + 1))
-        case Decremented => update(c => c.copy(value = c.value - 1))
-      }
-    }
-
     val history = Vector(Incremented, Incremented)
 
     val (events, finalState, _) = Logic.runEventSourcingInfallible(Counter(0), ()) {
@@ -1047,17 +1009,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: replayEvents aborts on invalid event") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val badHistory = Vector(Withdrawn(30), Withdrawn(30))
 
@@ -1095,17 +1047,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recover rolls back state and events") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       recover {
@@ -1116,40 +1058,8 @@ class PureLogicSpec extends munit.FunSuite {
     assertEquals(result, Right((Vector(), Account(50), ())))
   }
 
-  test("EventSourcing: recoverKeepLog keeps the events and the state they produced") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
-
-    val result = Logic.runEventSourcing(Account(50), ()) {
-      recoverKeepLog {
-        writeEvent(Withdrawn(30))
-        writeEvent(Withdrawn(30))
-      }(_ => ())
-    }
-    assertEquals(result, Right((Vector(Withdrawn(30)), Account(20), ())))
-  }
-
   test("EventSourcing: recoverSome re-raises unmatched errors with state and events as they were at the failure") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       val inner = Abort[String, Unit] {
@@ -1164,17 +1074,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recover rolls back a transition that updates the state and then fails") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          update(a => a.copy(balance = a.balance - amount))
-          ensure(get[Account].balance >= 0, "insufficient funds")
-      }
-    }
+    import UpdateThenCheck.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       writeEvent(Withdrawn(20))
@@ -1184,17 +1084,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recoverSome runs the handler on the restored state and rolls back the events") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       recoverSome {
@@ -1207,17 +1097,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: the KeepLog variants keep the state of the recorded events when a transition updates and then fails") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          update(a => a.copy(balance = a.balance - amount))
-          ensure(get[Account].balance >= 0, "insufficient funds")
-      }
-    }
+    import UpdateThenCheck.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       recoverKeepLog {
@@ -1234,17 +1114,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recoverKeepLog after EventSourcing.apply inside Logic.run keeps the state of the kept events") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val (events, result) = Logic.run(Account(50), ()) {
       EventSourcing[AccountEvent, Account, String, Unit] {
@@ -1312,8 +1182,6 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recover inside Logic.simulate called from an event-sourced program rolls back its state and writes") {
-    case class Account(balance: Int)
-
     val result = Logic.runEventSourcing[Unit, Int, Account, String, (Account, Boolean)](Account(50), ()) {
       Logic.simulate[String, Account, Unit, String, (Account, Boolean)] {
         val before = snapshot
@@ -1329,17 +1197,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recover rolls back a Writer in scope next to the EventSourcing") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val (audit, result) = Writer[String, Either[String, (Vector[AccountEvent], Account, Unit)]] {
       Logic.runEventSourcing(Account(50), ()) {
@@ -1355,17 +1213,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: the KeepLog variants keep the state of the kept events when a focused State aliases it") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val (events, result) = Logic.run[Unit, AccountEvent, Account, String, Int](Account(50), ()) {
       EventSourcing[AccountEvent, Account, String, Int] {
@@ -1387,17 +1235,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: recoverKeepLog restores a separate State in scope and keeps the writes, events and their state") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          ensure(get[Account].balance >= amount, "insufficient funds")
-          update(a => a.copy(balance = a.balance - amount))
-      }
-    }
+    import CheckThenUpdate.given
 
     val (logs, result) = Logic.run[Unit, String, Int, String, Either[String, (Vector[AccountEvent], Account, Unit)]](0, ()) {
       Logic.runEventSourcing(Account(50), ()) {
@@ -1414,10 +1252,6 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: writeEvent restores the state when the transition throws") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
     given Transition[AccountEvent, Account, String] with {
       def run(ev: AccountEvent) = ev match {
         case Withdrawn(amount) =>
@@ -1435,17 +1269,7 @@ class PureLogicSpec extends munit.FunSuite {
   }
 
   test("EventSourcing: replayEvents restores the state when a transition fails") {
-    case class Account(balance: Int)
-    enum AccountEvent { case Withdrawn(amount: Int) }
-    import AccountEvent.*
-
-    given Transition[AccountEvent, Account, String] with {
-      def run(ev: AccountEvent) = ev match {
-        case Withdrawn(amount) =>
-          update(a => a.copy(balance = a.balance - amount))
-          ensure(get[Account].balance >= 0, "insufficient funds")
-      }
-    }
+    import UpdateThenCheck.given
 
     val result = Logic.runEventSourcing(Account(50), ()) {
       recoverKeepLog(replayEvents(Vector(Withdrawn(20), Withdrawn(80))))(_ => ())
@@ -1493,5 +1317,14 @@ class PureLogicSpec extends munit.FunSuite {
       }
     """)
     assert(errors.contains("This code needs a Reader[Unit]."), errors)
+  }
+
+  test("StateReader: get does not compile without a StateReader") {
+    val errors = compileErrors("""
+      Abort[String, Unit] {
+        get[Unit]
+      }
+    """)
+    assert(errors.contains("This code needs a StateReader[Unit]."), errors)
   }
 }

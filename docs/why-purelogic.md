@@ -63,7 +63,7 @@ There are two trade-offs to be aware of when choosing direct style over monads:
 
 ### Performance
 
-Because PureLogic operations compile down to simple reads and writes on mutable variables behind the scenes (safely scoped by `Logic.run`), there is no overhead from monadic wrapping, `flatMap` chains, or heap-allocated closures.
+Because PureLogic operations compile down to simple reads and writes on mutable variables behind the scenes (safely scoped by `Logic.run`), there is no overhead from monadic wrapping or `flatMap` chains.
 
 [JMH benchmarks](https://github.com/ghostdogpr/purelogic/tree/master/benchmarks) comparing PureLogic to other Scala libraries that offer similar capabilities (Reader + Writer + State + Error) show that PureLogic is **7-40x faster** and allocates **10-50x less memory** depending on the library and workload size. This is a direct consequence of the direct-style approach: there is no monadic overhead to pay.
 

@@ -14,8 +14,8 @@ Yes. You can have as many capabilities as you want, as long as their **type para
 
 ```scala
 def program(using State[Account], State[Cart], Reader[Config]): Unit = {
-  val balance = get[Account](_.balance)
-  val items   = get[Cart](_.items)
+  val balance = get[Account].balance
+  val items   = get[Cart].items
   // ...
 }
 ```
@@ -24,7 +24,7 @@ If you have two capabilities with the **same type** (e.g. two `State[Int]`), you
 
 ## What happens to `Writer` logs when `Abort` fails?
 
-It depends on the **nesting order**. With the default `Logic.run` order, `Writer` is outside `Abort`, so logs accumulated **before** the failure are preserved in the result. Logs accumulated in a `recover` block are **rolled back** by default (use `recoverKeepLog` to keep them).
+It depends on the **nesting order**. With the default `Logic.run` order, `Writer` is outside `Abort`, so logs accumulated **before** the failure are preserved in the result. If a `recover` block fails, the logs accumulated in it are **rolled back** by default (use `recoverKeepLog` to keep them).
 
 ## Is `State` really pure?
 

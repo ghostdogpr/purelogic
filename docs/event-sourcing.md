@@ -141,8 +141,9 @@ given EventSourcing.Transition[AccountEvent.Deposited, Account, String] with {
 }
 
 given EventSourcing.Transition[AccountEvent.Withdrawn, Account, String] with {
-  def run(ev: AccountEvent.Withdrawn) =
+  def run(ev: AccountEvent.Withdrawn) = {
     ensure(get.balance >= ev.amount, "Insufficient balance")
     update(a => Account(a.balance - ev.amount))
+  }
 }
 ```
