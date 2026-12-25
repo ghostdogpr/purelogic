@@ -45,14 +45,13 @@ object ExpenseReportExample {
     if (expense.amount > policy.receiptThreshold && !expense.hasReceipt) {
       reject(expense, s"Receipt required for amounts over ${policy.receiptThreshold}")
     } else {
-      val overLimit = policy.categoryLimits.get(expense.category).exists(_ < expense.amount)
-      if (overLimit) {
-        val limit = policy.categoryLimits(expense.category)
-        reject(expense, s"Exceeds ${expense.category} limit of $limit")
-      } else {
-        val remaining = policy.budget - get(_.totalApproved)
-        ensure(expense.amount <= remaining, ReportError.OverBudget(expense.amount, remaining))
-        approve(expense)
+      policy.categoryLimits.get(expense.category) match {
+        case Some(limit) if limit < expense.amount =>
+          reject(expense, s"Exceeds ${expense.category} limit of $limit")
+        case _                                     =>
+          val remaining = policy.budget - get(_.totalApproved)
+          ensure(expense.amount <= remaining, ReportError.OverBudget(expense.amount, remaining))
+          approve(expense)
       }
     }
   }

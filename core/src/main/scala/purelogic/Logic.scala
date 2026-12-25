@@ -51,10 +51,7 @@ object Logic {
     */
   def simulateWith[W, S, R, E, A](mockState: S, mockEnv: R)(f: Logic[R, W, S, E, A])(using Abort[E]): A = {
     val (_, either) = run(mockState, mockEnv)(f)
-    either match {
-      case Left(cause)       => fail(cause)
-      case Right((_, value)) => value
-    }
+    extractEither(either)._2
   }
 
   /**
