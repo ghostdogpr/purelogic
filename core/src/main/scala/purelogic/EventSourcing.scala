@@ -18,8 +18,8 @@ import language.experimental.safe
   "This code needs an EventSourcing[${Ev}, ${S}, ${Err}]. Add using EventSourcing[${Ev}, ${S}, ${Err}] to the enclosing function, or run the code inside Logic.runEventSourcing or EventSourcing { ... }."
 )
 trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
-  protected given state: State[S]
-  protected given writer: Writer[Ev]
+  protected def state: State[S]^{this}
+  protected def writer: Writer[Ev]^{this}
 
   /**
     * Applies the transition for the given event to update the state, then records the event. If the transition fails,
@@ -28,7 +28,7 @@ trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
     */
   def writeEvent[Ev1 <: Ev](event: Ev1)(using transition: Transition[Ev1, S, Err], abort: Abort[Err]): Unit = {
     applyTransition(event)
-    write(event)
+    writer.write(event)
   }
 
   /**
@@ -43,7 +43,7 @@ trait EventSourcing[Ev, S, Err] extends scala.caps.ExclusiveCapability {
     val before    = state.get
     var completed = false
     try {
-      transition.run(event)
+      transition.run(event)(using state, abort)
       completed = true
     } finally if (!completed) state.set(before)
   }
@@ -77,8 +77,8 @@ object EventSourcing {
     */
   def apply[Ev, S, Err, A](body: EventSourcing[Ev, S, Err] ?=> A)(using s: State[S], w: Writer[Ev]): A = {
     val eventSourcing = new EventSourcing[Ev, S, Err] {
-      protected given state: State[S]    = s
-      protected given writer: Writer[Ev] = w
+      protected def state: State[S]^{this}    = s
+      protected def writer: Writer[Ev]^{this} = w
     }
     body(using eventSourcing)
   }
