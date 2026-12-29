@@ -40,7 +40,7 @@ lazy val core = (projectMatrix in file("core"))
       "org.scalameta" %% "munit" % munitVersion % Test
     )
   )
-  .jvmPlatform(scalaVersions, jvmSettings ++ mimaSettings)
+  .jvmPlatform(scalaVersions, jvmSettings ++ mimaSettings ++ compilerTestSettings)
   .jsPlatform(scalaVersions, Seq(Test / fork := false))
   .nativePlatform(scalaVersions, Seq(Test / fork := false, bspEnabled := false))
 
@@ -52,7 +52,7 @@ lazy val coreJVM = core.jvm(scala3Version)
 lazy val scalaNext = project
   .in(file("scala-next"))
   .settings(name := "purelogic-scala-next")
-  .settings(commonSettings, jvmSettings)
+  .settings(commonSettings, jvmSettings, compilerTestSettings)
   .settings(publish / skip := true)
   .settings(
     scalaVersion                           := scala3NextVersion,
@@ -102,6 +102,10 @@ lazy val commonSettings = Def.settings(
 // Scala 3.9 requires JDK 17, so the JVM artifacts target it.
 lazy val jvmSettings = Def.settings(
   scalacOptions ++= Seq("-release", "17")
+)
+
+lazy val compilerTestSettings = Def.settings(
+  libraryDependencies += "org.scala-lang" %% "scala3-compiler" % scalaVersion.value % Test
 )
 
 // The JS and Native rows share the same sources, so checking the JVM artifact is enough.

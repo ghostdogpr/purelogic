@@ -1,6 +1,6 @@
 # Capture checking
 
-PureLogic supports Scala's experimental capture checking. When you enable it in your application, the compiler checks that a capability cannot escape the scope that provides it. A returned closure can retain a capability directly, while a lazy computation can retain one indirectly. The compiler rejects either form when it outlives the computation that provides the capability.
+PureLogic supports Scala's experimental capture checking. When you enable it in your application, the compiler checks for capabilities that escape the scope that provides them. A returned closure can retain a capability directly, while a lazy computation can retain one indirectly.
 
 PureLogic itself is compiled with capture checking enabled. You can use the library without enabling it in your application; the additional compiler checks are optional.
 
@@ -52,11 +52,13 @@ An [event-sourcing transition](event-sourcing.md#defining-a-transition) returns 
 
 Leave the result type of `Transition.run` inferred, as in the event-sourcing examples. If you write the type explicitly with capture checking enabled, use `?->` rather than `?=>`.
 
-This restriction is not a proof of determinism. Calls to clocks, random-number generators, and other untracked effects still compile. Transitions must avoid those effects for replay to reproduce the same state.
+This restriction is not a proof of determinism. Even with [safe mode](#safe-mode) enabled, some calls to clocks and random-number generators still compile. Transitions must avoid those effects for replay to reproduce the same state.
 
 ## Safe mode
 
-Scala's experimental `-language:experimental.safe` option only lets code call definitions that are compiled in safe mode or marked safe. PureLogic's public API, including the capabilities, `recover` and the top-level operators, is one or the other, so code compiled with this option can use it.
+Scala's experimental `-language:experimental.safe` option only lets code call definitions that are compiled in [safe mode](https://docs.scala-lang.org/scala3/reference/experimental/capture-checking/safe.html) or marked safe. PureLogic's public API, including the capabilities, `recover` and the top-level operators, is one or the other, so code compiled with this option can use it.
+
+Safe mode helps catch accidental side effects and hidden dependencies in business logic. For example, the compiler rejects `println`, `System.currentTimeMillis()` and `sys.env`. It still accepts `Instant.now()` and `math.random()`, so safe mode alone cannot guarantee deterministic results.
 
 ## Separation checking
 
